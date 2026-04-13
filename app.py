@@ -1,3 +1,4 @@
+
 from flask import Flask, render_template, request
 from flask_socketio import SocketIO, emit
 
@@ -18,7 +19,7 @@ def index():
 def leave_current_chat(sid):
     """Handles logic for a user leaving a chat or queue."""
     global waiting_user
-    
+
     # If the user was in the queue, remove them
     if waiting_user == sid:
         waiting_user = None
@@ -28,12 +29,12 @@ def leave_current_chat(sid):
     # If the user was in an active chat, notify partner and unpair
     if sid in pairings:
         partner_sid = pairings[sid]
-        
+
         # Notify the partner
         emit('status', {'msg': 'Stranger disconnected.', 'status': 'disconnected'}, to=partner_sid)
         # Notify the user
         emit('status', {'msg': 'You left the chat.', 'status': 'idle'}, to=sid)
-        
+
         # Remove both from pairings
         del pairings[sid]
         if partner_sid in pairings:
@@ -66,7 +67,7 @@ def start_chat():
         partner_sid = waiting_user
         pairings[sid] = partner_sid
         pairings[partner_sid] = sid
-        
+
         # Clear the queue
         waiting_user = None
 
@@ -84,6 +85,14 @@ def handle_message(data):
         emit('message', {'msg': data['msg'], 'type': 'stranger'}, to=partner_sid)
         # Broadcast back to self for display
         emit('message', {'msg': data['msg'], 'type': 'you'}, to=sid)
+
+@socketio.on('send_image')
+def handle_image(data):
+    sid = request.sid
+    if sid in pairings:
+        partner_sid = pairings[sid]
+        emit('image', {'image': data['image'], 'type': 'stranger'}, to=partner_sid)
+        emit('image', {'image': data['image'], 'type': 'you'}, to=sid)
 
 @socketio.on('leave')
 def leave_event():
