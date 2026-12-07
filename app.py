@@ -1,4 +1,4 @@
-
+import os
 import threading
 import time
 from math import radians, sin, cos, asin, sqrt
@@ -7,7 +7,7 @@ from flask import Flask, render_template, request
 from flask_socketio import SocketIO
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'vibe-secret-99'
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-only-key')
 # allow_unsafe_werkzeug=True is needed for dev server with SocketIO + Debug
 socketio = SocketIO(
     app, 
