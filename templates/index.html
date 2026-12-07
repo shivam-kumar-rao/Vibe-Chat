@@ -1,375 +1,127 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vibe Chat</title>
-    <!-- Tailwind CSS -->
+    <title>Vibe Chat — Premium Matching</title>
+    
+    <!-- TailWind CSS (CDN) -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Socket.IO -->
+    
+    <!-- Socket.IO (CDN) -->
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-
-    <!-- Tailwind config for Antigravity theme -->
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        deepspace: '#0b0f19',
-                        nebula: '#3b0764',
-                        starlight: '#e2e8f0',
-                        accent: '#8b5cf6',
-                    },
-                    animation: {
-                        'float': 'float 6s ease-in-out infinite',
-                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                    },
-                    keyframes: {
-                        float: {
-                            '0%, 100%': { transform: 'translateY(0px)' },
-                            '50%': { transform: 'translateY(-15px)' },
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Custom scrollbar for deep space feel */
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: #0b0f19;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #3b0764;
-            border-radius: 4px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #8b5cf6;
-        }
-
-        .glass-panel {
-            background: rgba(15, 23, 42, 0.7);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(139, 92, 246, 0.2);
-            box-shadow: 0 0 20px rgba(139, 92, 246, 0.1);
-        }
-    </style>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-
-<body class="bg-deepspace text-starlight h-screen flex flex-col font-sans overflow-hidden relative">
-
-    <!-- Background Elements -->
-    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div
-            class="absolute top-[10%] left-[20%] w-64 h-64 bg-accent rounded-full mix-blend-multiply filter blur-[100px] opacity-20 animate-pulse-slow">
-        </div>
-        <div class="absolute bottom-[20%] right-[10%] w-96 h-96 bg-nebula rounded-full mix-blend-multiply filter blur-[150px] opacity-30 animate-pulse-slow"
-            style="animation-delay: 2s;"></div>
-        <!-- Stars container -->
-        <div id="stars" class="absolute inset-0"></div>
-    </div>
+<body class="h-screen flex flex-col overflow-hidden">
 
     <!-- Header -->
-    <header
-        class="p-6 flex items-center justify-between z-10 glass-panel border-b-0 m-4 rounded-2xl mb-2 relative shrink-0">
-        <!-- Floating icon -->
-        <div class="flex items-center gap-3">
-            <div
-                class="w-12 h-12 rounded-full bg-gradient-to-tr from-accent to-nebula animate-float flex items-center justify-center text-2xl shadow-[0_0_15px_rgba(139,92,246,0.6)]">
-                🚀
-            </div>
-            <div>
-                <h1
-                    class="text-2xl font-bold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-starlight to-accent">
-                    Vibe Chat</h1>
-                <p class="text-xs text-accent opacity-80">Chat with strangers</p>
-            </div>
+    <header class="p-4 glass flex justify-between items-center z-50">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl" id="logo-icon">🚀</span>
+            <h1 class="text-xl font-bold tracking-tight">Vibe Chat</h1>
         </div>
-
-        <div class="flex gap-2 bg-gray-900/50 px-4 py-2 rounded-full border border-gray-800">
-            <div id="status-indicator"
-                class="w-3 h-3 rounded-full bg-red-500 my-auto shadow-[0_0_10px_rgba(239,68,68,0.6)] transition-colors duration-300">
-            </div>
-            <span id="status-text" class="text-sm text-gray-300 my-auto font-medium">Disconnected</span>
+        <div class="flex items-center gap-3">
+            <div id="status-dot" class="w-3 h-3 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]"></div>
+            <span id="status-text" class="text-sm font-medium opacity-80">Connecting...</span>
         </div>
     </header>
 
-    <!-- Main Content Area -->
-    <main
-        class="flex-1 flex flex-col justify-center items-center w-full max-w-5xl mx-auto px-4 pb-4 overflow-hidden z-10 relative">
+    <main class="flex-1 relative flex items-center justify-center p-4">
+        
+        <!-- Welcome Panel -->
+        <div id="welcome-panel" class="w-full max-w-xl glass rounded-3xl p-8 shadow-2xl transition-all duration-500 scale-100 opacity-100">
+            <div class="text-center mb-8">
+                <span class="text-5xl block mb-2">🛸</span>
+                <h2 class="text-3xl font-bold">Find Your Vibe</h2>
+                <p class="text-slate-400 mt-2">Connect with the right strangers instantly.</p>
+            </div>
 
-        <!-- Welcome / Landing Panel -->
-        <div id="welcome-panel"
-            class="absolute inset-0 m-4 flex flex-col items-center justify-center glass-panel rounded-2xl transition-all duration-500 z-20">
-            <div class="text-7xl animate-float mb-8">🛸</div>
-            <h2 class="text-4xl font-semibold mb-4 text-center">Let's Start Talking.</h2>
-            <p class="text-gray-400 mb-10 max-w-md text-center text-lg">Connect instantly with random strangers floating
-                in the vast void of the internet.</p>
-            <button id="start-btn"
-                class="px-10 py-4 bg-gradient-to-r from-accent to-nebula rounded-full font-bold text-xl hover:shadow-[0_0_30px_rgba(139,92,246,0.8)] hover:scale-105 hover:-translate-y-1 transition-all">Start
-                Chatting</button>
+            <div class="space-y-6">
+                <!-- Interest Input -->
+                <div>
+                    <label class="block text-sm font-semibold mb-2 text-slate-300">My Interests (Press Enter)</label>
+                    <div id="tag-container" class="flex flex-wrap gap-2 p-3 bg-slate-800/50 rounded-xl border border-slate-700 min-h-[50px] focus-within:border-indigo-500 transition-colors">
+                        <input id="interest-input" type="text" placeholder="e.g. music, gaming..." class="bg-transparent outline-none flex-1 min-w-[120px] text-sm">
+                    </div>
+                </div>
+
+                <!-- Gender/Preference Row -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-2 text-slate-300">I am</label>
+                        <select id="gender-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm outline-none focus:border-indigo-500">
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-2 text-slate-300">Prefer to chat with</label>
+                        <select id="pref-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm outline-none focus:border-indigo-500">
+                            <option value="any">Everyone</option>
+                            <option value="female">Females</option>
+                            <option value="male">Males</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Location Logic Section -->
+                <div>
+                    <label class="block text-sm font-semibold mb-3 text-slate-300">Matching Location</label>
+                    <div class="flex gap-2 p-1 bg-slate-800 rounded-2xl border border-slate-700">
+                        <button onclick="setLocMode('manual')" id="mode-manual" class="flex-1 py-2 text-xs font-bold rounded-xl transition-all">Choose City</button>
+                        <button onclick="setLocMode('gps')" id="mode-gps" class="flex-1 py-2 text-xs font-bold rounded-xl transition-all">Live GPS</button>
+                        <button onclick="setLocMode('off')" id="mode-off" class="flex-1 py-2 text-xs font-bold rounded-xl transition-all">Global</button>
+                    </div>
+                    
+                    <!-- Dynamic Search Input -->
+                    <div id="city-container" class="mt-4 relative hidden animate-slide-down">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1 ml-1">Manual City Search</label>
+                        <input id="city-input" type="text" placeholder="Type your city..." class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm outline-none focus:border-indigo-500 transition-all">
+                        <div id="city-suggestions" class="absolute left-0 right-0 top-full mt-2 glass rounded-xl overflow-hidden hidden z-[60] shadow-2xl border border-white/10 max-h-60 overflow-y-auto"></div>
+                    </div>
+                    
+                    <p id="geo-info" class="text-indigo-400 text-[10px] mt-2 font-medium hidden"></p>
+                    <p id="geo-error" class="text-red-400 text-[10px] mt-2 hidden"></p>
+                </div>
+
+                <button id="start-btn" class="w-full btn-gradient py-4 rounded-2xl font-bold text-lg shadow-lg hover:opacity-90 active:scale-95 transition-all">Start Chatting</button>
+            </div>
         </div>
 
-        <!-- Chat View -->
-        <div id="chat-panel"
-            class="w-full h-full flex flex-col glass-panel rounded-2xl overflow-hidden opacity-0 pointer-events-none transition-all duration-500 z-10 sm:border border border-gray-800">
-
-            <!-- Messages List -->
-            <div id="messages" class="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
-                <!-- Chat bubbles will go here -->
-            </div>
-
-            <!-- Message Input Area -->
-            <div class="p-4 bg-gray-900 bg-opacity-80 border-t border-gray-800 flex gap-3 backdrop-blur-md">
-                <button id="leave-btn"
-                    class="px-5 py-3 bg-red-900/20 hover:bg-red-900/60 text-red-400 rounded-xl transition-all font-semibold border border-red-900/50 hover:shadow-[0_0_15px_rgba(239,68,68,0.4)]">Leave</button>
-                <button id="next-btn"
-                    class="px-5 py-3 bg-gray-800 hover:bg-gray-700 text-starlight rounded-xl transition-all font-semibold border border-gray-700 hover:border-gray-500">Next</button>
-
-                <form id="chat-form" class="flex-1 flex gap-2 w-full items-center">
-                    <input type="file" id="image-input" accept="image/*" class="hidden">
-                    <button type="button" id="img-btn" class="p-3 bg-gray-800 hover:bg-gray-700 text-starlight rounded-xl transition-all font-semibold border border-gray-700 hover:border-gray-500 disabled:opacity-50 disabled:cursor-not-allowed text-xl" disabled title="Send Image">
-                        📸
+        <!-- Chat Panel -->
+        <div id="chat-panel" class="w-full max-w-4xl h-[80vh] glass rounded-3xl flex flex-col hidden opacity-0 translate-y-10 transition-all duration-500 overflow-hidden">
+            <div id="messages" class="flex-1 p-6 overflow-y-auto space-y-4"></div>
+            
+            <div class="p-4 border-t border-slate-700 glass flex gap-3 items-center">
+                <button id="leave-btn" class="px-4 py-3 bg-red-500/20 text-red-500 rounded-xl font-bold text-sm hover:bg-red-500/30">Leave</button>
+                <button id="next-btn" class="px-4 py-3 bg-slate-700 rounded-xl font-bold text-sm hover:bg-slate-600">Next</button>
+                
+                <!-- File Attachment UI -->
+                <div class="relative flex items-center">
+                    <input type="file" id="chatFileInput" accept="image/*, application/pdf" class="hidden">
+                    <button id="attachBtn" class="p-3 bg-slate-700 hover:bg-slate-600 rounded-xl text-slate-300 transition-colors" title="Attach Image or PDF">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                           <path fill-rule="evenodd" d="M8 4a3 3 0 00-3 3v4a5 5 0 0010 0V7a1 1 0 112 0v4a7 7 0 11-14 0V7a5 5 0 0110 0v4a3 3 0 11-6 0V7a1 1 0 012 0v4a1 1 0 102 0V7a3 3 0 00-3-3z" clip-rule="evenodd" />
+                        </svg>
                     </button>
-                    <input type="text" id="msg-input" autocomplete="off"
-                        class="flex-1 bg-gray-950 text-starlight px-5 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent transition-all border border-gray-800 placeholder-gray-600"
-                        placeholder="Type your message..." disabled>
-                    <button type="submit" id="send-btn"
-                        class="px-8 py-3 bg-accent hover:bg-purple-500 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed text-white shadow-[0_0_15px_rgba(139,92,246,0.5)] transform active:scale-95"
-                        disabled>Send</button>
-                </form>
+                </div>
+
+                <input id="msg-input" type="text" placeholder="Type a message..." class="flex-1 bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm outline-none focus:border-indigo-500">
+                <button id="send-btn" class="btn-gradient px-6 py-3 rounded-xl font-bold">Send</button>
             </div>
+
         </div>
 
     </main>
 
-    <!-- Client Logic -->
-    <script>
-        // 1. Generate Starry Background
-        const starsContainer = document.getElementById('stars');
-        for (let i = 0; i < 150; i++) {
-            let star = document.createElement('div');
-            star.className = 'absolute rounded-full bg-white opacity-20';
-            let size = Math.random() * 2 + 0.5;
-            star.style.width = size + 'px';
-            star.style.height = size + 'px';
-            star.style.left = Math.random() * 100 + '%';
-            star.style.top = Math.random() * 100 + '%';
-            star.style.animation = `pulse-slow ${Math.random() * 4 + 2}s infinite alternate`;
-            starsContainer.appendChild(star);
-        }
-
-        // 2. Chat Socket Logic
-        const socket = io();
-
-        // DOM Elements
-        const welcomePanel = document.getElementById('welcome-panel');
-        const chatPanel = document.getElementById('chat-panel');
-        const messagesDiv = document.getElementById('messages');
-        const msgInput = document.getElementById('msg-input');
-        const sendBtn = document.getElementById('send-btn');
-        const startBtn = document.getElementById('start-btn');
-        const leaveBtn = document.getElementById('leave-btn');
-        const nextBtn = document.getElementById('next-btn');
-        const chatForm = document.getElementById('chat-form');
-        const statusIndicator = document.getElementById('status-indicator');
-        const statusText = document.getElementById('status-text');
-        const imageInput = document.getElementById('image-input');
-        const imgBtn = document.getElementById('img-btn');
-
-        let currentStatus = 'disconnected';
-
-        function updateStatusUI(status, msg) {
-            statusText.innerText = msg;
-            currentStatus = status;
-
-            // Reset basic classes
-            statusIndicator.className = 'w-3 h-3 rounded-full my-auto transition-colors duration-300';
-
-            // Apply specific styles
-            if (status === 'disconnected') {
-                statusIndicator.classList.add('bg-red-500');
-                statusIndicator.style.boxShadow = '0 0 10px rgba(239,68,68,0.6)';
-            } else if (status === 'idle') {
-                statusIndicator.classList.add('bg-yellow-500');
-                statusIndicator.style.boxShadow = '0 0 10px rgba(234,179,8,0.6)';
-            } else if (status === 'waiting') {
-                statusIndicator.classList.add('bg-blue-500', 'animate-pulse');
-                statusIndicator.style.boxShadow = '0 0 10px rgba(59,130,246,0.6)';
-            } else if (status === 'matched') {
-                statusIndicator.classList.add('bg-green-500');
-                statusIndicator.style.boxShadow = '0 0 10px rgba(34,197,94,0.6)';
-            }
-        }
-
-        function appendSystemMessage(msg) {
-            const div = document.createElement('div');
-            div.className = 'text-center text-xs text-gray-500 my-4 uppercase tracking-widest font-semibold';
-            div.innerText = msg;
-            messagesDiv.appendChild(div);
-            scrollBottom();
-        }
-
-        function appendMessage(msg, type) {
-            const container = document.createElement('div');
-            container.className = `flex ${type === 'you' ? 'justify-end' : 'justify-start'} w-full transform transition-all duration-300 opacity-0 translate-y-4`;
-
-            const isYou = type === 'you';
-            const bubble = document.createElement('div');
-            bubble.className = `max-w-[75%] px-5 py-3 rounded-2xl mt-1 break-words pb-3 shadow-lg
-                ${isYou ?
-                    'bg-gradient-to-br from-accent to-purple-600 text-white rounded-br-sm shadow-[0_4px_15px_rgba(139,92,246,0.3)]' :
-                    'bg-gray-800 border border-gray-700 text-starlight rounded-bl-sm shadow-[0_4px_15px_rgba(0,0,0,0.5)]'}`;
-
-            bubble.innerText = msg;
-            container.appendChild(bubble);
-            messagesDiv.appendChild(container);
-
-            // Trigger reflow for animation
-            requestAnimationFrame(() => {
-                container.classList.remove('opacity-0', 'translate-y-4');
-            });
-
-            scrollBottom();
-        }
-
-        function appendImage(base64Data, type) {
-            const container = document.createElement('div');
-            container.className = `flex ${type === 'you' ? 'justify-end' : 'justify-start'} w-full transform transition-all duration-300 opacity-0 translate-y-4`;
-
-            const isYou = type === 'you';
-            const bubble = document.createElement('div');
-            bubble.className = `max-w-[75%] sm:max-w-md lg:max-w-lg p-2 rounded-2xl mt-1 shadow-lg
-                ${isYou ?
-                    'bg-gradient-to-br from-accent to-purple-600 rounded-br-sm shadow-[0_4px_15px_rgba(139,92,246,0.3)]' :
-                    'bg-gray-800 border border-gray-700 rounded-bl-sm shadow-[0_4px_15px_rgba(0,0,0,0.5)]'}`;
-
-            const img = document.createElement('img');
-            img.src = base64Data;
-            img.className = 'max-w-full rounded-xl cursor-pointer hover:opacity-90 transition-opacity';
-            
-            bubble.appendChild(img);
-            container.appendChild(bubble);
-            messagesDiv.appendChild(container);
-
-            img.onload = () => {
-                scrollBottom(); // Scroll after image loads to ensure correct height
-            };
-
-            // Trigger reflow for animation
-            requestAnimationFrame(() => {
-                container.classList.remove('opacity-0', 'translate-y-4');
-            });
-
-            scrollBottom();
-        }
-
-        function scrollBottom() {
-            messagesDiv.scrollTop = messagesDiv.scrollHeight;
-        }
-
-        function resetChatToWelcome() {
-            welcomePanel.classList.remove('opacity-0', 'pointer-events-none');
-            chatPanel.classList.add('opacity-0', 'pointer-events-none');
-            msgInput.disabled = true;
-            sendBtn.disabled = true;
-            imgBtn.disabled = true;
-            messagesDiv.innerHTML = '';
-        }
-
-        // Socket Events
-        socket.on('connect', () => {
-            updateStatusUI('idle', 'Connected via stranger');
-        });
-
-        socket.on('disconnect', () => {
-            updateStatusUI('disconnected', 'Connection lost');
-            resetChatToWelcome();
-        });
-
-        socket.on('status', (data) => {
-            updateStatusUI(data.status, data.msg);
-
-            if (data.status === 'matched') {
-                welcomePanel.classList.add('opacity-0', 'pointer-events-none');
-                chatPanel.classList.remove('opacity-0', 'pointer-events-none');
-                msgInput.disabled = false;
-                sendBtn.disabled = false;
-                imgBtn.disabled = false;
-                msgInput.focus();
-                appendSystemMessage(data.msg);
-            } else if (data.status === 'waiting') {
-                welcomePanel.classList.add('opacity-0', 'pointer-events-none');
-                chatPanel.classList.remove('opacity-0', 'pointer-events-none');
-                msgInput.disabled = true;
-                sendBtn.disabled = true;
-                imgBtn.disabled = true;
-                messagesDiv.innerHTML = ''; // Fresh chat
-                appendSystemMessage('Floating in the void, searching for a stranger...');
-            } else if (data.status === 'disconnected' || data.status === 'idle') {
-                msgInput.disabled = true;
-                sendBtn.disabled = true;
-                imgBtn.disabled = true;
-                appendSystemMessage(data.msg);
-            }
-        });
-
-        socket.on('message', (data) => {
-            appendMessage(data.msg, data.type);
-        });
-
-        socket.on('image', (data) => {
-            appendImage(data.image, data.type);
-        });
-
-        // User Actions
-        startBtn.addEventListener('click', () => {
-            socket.emit('start');
-        });
-
-        leaveBtn.addEventListener('click', () => {
-            socket.emit('leave');
-            resetChatToWelcome();
-        });
-
-        nextBtn.addEventListener('click', () => {
-            socket.emit('start'); // Backend disconnects current automatically and starts wait
-        });
-
-        chatForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const msg = msgInput.value.trim();
-            if (msg && currentStatus === 'matched') {
-                socket.emit('message', { msg: msg });
-                msgInput.value = '';
-                msgInput.focus();
-            }
-        });
-
-        imgBtn.addEventListener('click', () => {
-            imageInput.click();
-        });
-
-        imageInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (file && currentStatus === 'matched') {
-                const reader = new FileReader();
-                reader.onload = (event) => {
-                    const base64String = event.target.result;
-                    socket.emit('send_image', { image: base64String });
-                };
-                reader.readAsDataURL(file);
-                imageInput.value = ''; // Reset input
-            }
-        });
-    </script>
+    <!-- Custom JS Scripts -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
 </body>
-
 </html>
